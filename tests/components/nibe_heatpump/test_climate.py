@@ -15,6 +15,7 @@ import pytest
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.components.climate import (
+    ATTR_CURRENT_TEMPERATURE,
     ATTR_HVAC_MODE,
     ATTR_TARGET_TEMP_HIGH,
     ATTR_TARGET_TEMP_LOW,
@@ -104,6 +105,25 @@ async def test_basic(
 
     coils.clear()
     assert hass.states.get(entity_id) == snapshot(name="unavailable")
+
+
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
+async def test_current_temperature_zero(
+    hass: HomeAssistant,
+    mock_connection: MockConnection,
+    coils: dict[int, Any],
+) -> None:
+    """Test a current temperature of zero is not reported as unknown."""
+    entity_id = "climate.s320_climate_system_s1"
+    climate, _unit = _setup_climate_group(coils, Model.S320, "s1")
+
+    await async_add_model(hass, Model.S320)
+
+    mock_connection.mock_coil_update(climate.current, 0.0)
+    assert hass.states.get(entity_id).attributes[ATTR_CURRENT_TEMPERATURE] == 0
+
+    mock_connection.mock_coil_update(climate.current, None)
+    assert hass.states.get(entity_id).attributes[ATTR_CURRENT_TEMPERATURE] is None
 
 
 @pytest.mark.parametrize(
