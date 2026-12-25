@@ -250,7 +250,8 @@ class AzureEventHub:
             return None, dropped
         if state.state in FILTER_STATES or not self._entities_filter(state.entity_id):
             return None, dropped
-        if (utcnow() - time_fired).seconds > self._max_delay + self._send_interval:
+        age = (utcnow() - time_fired).total_seconds()
+        if age > self._max_delay + self._send_interval:
             return None, dropped + 1
         return (
             EventData(json.dumps(obj=state, cls=JSONEncoder).encode("utf-8")),

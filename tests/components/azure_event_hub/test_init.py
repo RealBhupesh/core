@@ -115,15 +115,25 @@ async def test_send_batch_error(
     mock_send_batch.side_effect = None  # Reset to avoid error in teardown
 
 
+@pytest.mark.parametrize(
+    ("clock_offset", "expected_count"),
+    [
+        pytest.param(timedelta(hours=1), 0, id="late"),
+        pytest.param(timedelta(days=1, seconds=1), 0, id="late_over_a_day"),
+        pytest.param(timedelta(minutes=-1), 1, id="clock_moved_back"),
+    ],
+)
 async def test_late_event(
     hass: HomeAssistant,
     entry_with_one_event: MockConfigEntry,
     mock_create_batch: MagicMock,
+    clock_offset: timedelta,
+    expected_count: int,
 ) -> None:
     """Test the check on late events."""
     with patch(
         f"{AZURE_EVENT_HUB_PATH}.utcnow",
-        return_value=utcnow() + timedelta(hours=1),
+        return_value=utcnow() + clock_offset,
     ):
         async_fire_time_changed(
             hass,
@@ -131,7 +141,7 @@ async def test_late_event(
             + timedelta(seconds=entry_with_one_event.options[CONF_SEND_INTERVAL]),
         )
         await hass.async_block_till_done()
-        mock_create_batch.add.assert_not_called()
+        assert mock_create_batch.add.call_count == expected_count
 
 
 async def test_full_batch(
