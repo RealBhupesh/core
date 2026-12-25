@@ -3,6 +3,7 @@
 from collections.abc import Awaitable, Callable
 from unittest.mock import patch
 
+import pytest
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, Platform
@@ -77,3 +78,38 @@ async def test_weather_wind_skips_scale_factor(
     await hass.async_block_till_done()
 
     assert hass.states.get("sensor.tuin_weersensor_wind_speed").state == "25"
+
+
+@pytest.mark.parametrize(
+    ("qbus_property", "entity_id"),
+    [
+        pytest.param(
+            "dayLight", "sensor.tuin_weersensor_daylight", id="scaled_illuminance"
+        ),
+        pytest.param("wind", "sensor.tuin_weersensor_wind_speed", id="wind_speed"),
+        pytest.param("temperature", "sensor.tuin_weersensor", id="temperature"),
+    ],
+)
+@pytest.mark.usefixtures("setup_integration")
+async def test_weather_updates_to_zero(
+    hass: HomeAssistant, qbus_property: str, entity_id: str
+) -> None:
+    """Test a reading of zero replaces the previous value."""
+
+    async_fire_mqtt_message(
+        hass,
+        _TOPIC_WEATHER_STATE,
+        f'{{"id":"UL60","properties":{{"{qbus_property}":5}},"type":"state"}}',
+    )
+    await hass.async_block_till_done()
+
+    assert float(hass.states.get(entity_id).state) > 0
+
+    async_fire_mqtt_message(
+        hass,
+        _TOPIC_WEATHER_STATE,
+        f'{{"id":"UL60","properties":{{"{qbus_property}":0}},"type":"state"}}',
+    )
+    await hass.async_block_till_done()
+
+    assert float(hass.states.get(entity_id).state) == 0
