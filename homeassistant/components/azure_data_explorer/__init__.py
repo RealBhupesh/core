@@ -197,7 +197,8 @@ class AzureDataExplorer:
 
         if state.state in FILTER_STATES or not self._entities_filter(state.entity_id):
             return None, dropped
-        if (utcnow() - time_fired).seconds > DEFAULT_MAX_DELAY + self._send_interval:
+        age = (utcnow() - time_fired).total_seconds()
+        if age > DEFAULT_MAX_DELAY + self._send_interval:
             return None, dropped + 1
 
         json_event = json.dumps(obj=state, cls=ExtendedJSONEncoder)
