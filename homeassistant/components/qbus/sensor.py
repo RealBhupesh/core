@@ -411,7 +411,9 @@ class QbusWeatherSensor(QbusEntity, SensorEntity):
 
     @override
     async def _handle_state_received(self, state: QbusMqttWeatherState) -> None:
-        if value := state.read_property(self.entity_description.property, None):
+        if (
+            value := state.read_property(self.entity_description.property, None)
+        ) is not None:
             self.native_value = (
                 value * self.entity_description.scale_factor
                 if self.entity_description.scale_factor is not None
