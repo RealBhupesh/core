@@ -135,7 +135,7 @@ class CoilCoordinator(ContextCoordinator[dict[int, CoilData], int]):
 
     def get_coil_float(self, coil: Coil) -> float | None:
         """Return a coil with float and check for validity."""
-        if value := self.get_coil_value(coil):
+        if (value := self.get_coil_value(coil)) is not None:
             return float(value)  # type: ignore[arg-type]
         return None
 
