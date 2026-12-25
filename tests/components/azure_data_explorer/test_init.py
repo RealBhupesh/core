@@ -113,16 +113,29 @@ async def test_unload_entry(
 
 
 @pytest.mark.freeze_time("2024-01-01 00:00:00")
+@pytest.mark.parametrize(
+    ("clock_offset", "expected_count"),
+    [
+        pytest.param(timedelta(hours=1), 0, id="late"),
+        pytest.param(timedelta(days=1, seconds=1), 0, id="late_over_a_day"),
+        pytest.param(timedelta(minutes=-1), 1, id="clock_moved_back"),
+    ],
+)
 @pytest.mark.usefixtures("entry_with_one_event")
-async def test_late_event(hass: HomeAssistant, mock_managed_streaming: Mock) -> None:
+async def test_late_event(
+    hass: HomeAssistant,
+    mock_managed_streaming: Mock,
+    clock_offset: timedelta,
+    expected_count: int,
+) -> None:
     """Test the check on late events."""
     with patch(
         f"{AZURE_DATA_EXPLORER_PATH}.utcnow",
-        return_value=utcnow() + timedelta(hours=1),
+        return_value=utcnow() + clock_offset,
     ):
         async_fire_time_changed(hass, datetime(2024, 1, 2, 00, 00, 00))
         await hass.async_block_till_done()
-        mock_managed_streaming.add.assert_not_called()
+        assert mock_managed_streaming.call_count == expected_count
 
 
 @pytest.mark.parametrize(
